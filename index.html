@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>వివాహ వార్షికోత్సవం</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Telugu:wght@300;400;600;700&family=Cormorant+Garamond:ital,wght@0,300;0,600;1,300;1,500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#FFF9F7; --ink:#2C1810; --pink:#D4607A;
+  --blush:#F7D6DC; --gold:#C49A3C; --ivory:#FFF4EE; --muted:#9A6B5A;
+}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Serif Telugu',serif;overflow-x:hidden;-webkit-text-size-adjust:100%;}
+
+/* CANVAS */
+#heartCanvas,#fireworkCanvas{position:fixed;inset:0;pointer-events:none;z-index:9;}
+#fireworkCanvas{z-index:10;}
+
+/* MUSIC */
+#musicBtn{
+  position:fixed;bottom:24px;right:20px;
+  width:50px;height:50px;border-radius:50%;
+  background:transparent;border:none;font-size:1.3rem;
+  cursor:pointer;opacity:0.12;z-index:200;
+  transition:opacity 0.3s,transform 0.2s;touch-action:manipulation;
+}
+#musicBtn:hover{opacity:0.55;transform:scale(1.1);}
+#musicBtn:active{opacity:0.65;transform:scale(1.15);}
+#musicBtn.playing{opacity:0.38;animation:mPulse 2s ease-in-out infinite;}
+@keyframes mPulse{0%,100%{opacity:0.3;transform:scale(1);}50%{opacity:0.58;transform:scale(1.08);}}
+#audioEl{display:none;}
+#toast{
+  position:fixed;bottom:84px;right:14px;
+  background:rgba(44,24,16,0.82);color:rgba(255,244,238,0.92);
+  font-family:'Cormorant Garamond',serif;font-style:italic;font-size:0.75rem;
+  padding:7px 14px;border-radius:18px;max-width:170px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:0;transform:translateY(8px);transition:opacity 0.3s,transform 0.3s;
+  pointer-events:none;z-index:201;
+}
+#toast.show{opacity:1;transform:translateY(0);}
+
+/* ANIMS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+@keyframes slowSpin{to{transform:translate(-50%,-50%) rotate(360deg);}}
+@keyframes hbeat{0%,100%{transform:scale(1);}50%{transform:scale(1.18);}}
+@keyframes floatBob{from{transform:translateY(0);}to{transform:translateY(-10px);}}
+@keyframes petalFall{
+  0%{transform:translateY(-20px) rotate(0deg);opacity:0;}
+  10%{opacity:0.7;}90%{opacity:0.4;}
+  100%{transform:translateY(110vh) rotate(520deg) translateX(30px);opacity:0;}
+}
+@keyframes rippleOut{to{transform:scale(5);opacity:0;}}
+
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.75s ease,transform 0.75s ease;}
+.reveal.visible{opacity:1;transform:none;}
+
+/* ══════════ HERO ══════════ */
+.hero{
+  min-height:100svh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:80px 24px 64px;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#fff5f7 0%,#fffaf5 50%,#fff5f0 100%);
+}
+.hero-petals{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.petal{position:absolute;animation:petalFall linear infinite;opacity:0;}
+.hero-ring{
+  position:absolute;border-radius:50%;top:50%;left:50%;
+  animation:slowSpin 60s linear infinite;
+}
+.hero-ring:nth-child(1){width:min(480px,130vw);height:min(480px,130vw);border:1px solid rgba(212,96,122,0.07);transform:translate(-50%,-50%);}
+.hero-ring:nth-child(2){width:min(320px,95vw);height:min(320px,95vw);border:1px solid rgba(196,154,60,0.09);animation-direction:reverse;animation-duration:45s;transform:translate(-50%,-50%);}
+
+.chip{
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(0.65rem,2vw,0.82rem);letter-spacing:3px;color:var(--gold);
+  border:1px solid rgba(196,154,60,0.32);padding:7px 20px;border-radius:40px;
+  margin-bottom:28px;position:relative;z-index:2;animation:fadeUp 1s ease both;
+}
+.hero-eyebrow{
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(1rem,3vw,1.15rem);color:var(--pink);margin-bottom:14px;
+  position:relative;z-index:2;animation:fadeUp 1s 0.2s ease both;
+}
+.hero-h1{
+  font-size:clamp(2.4rem,8vw,5rem);font-weight:700;color:var(--ink);
+  line-height:1.2;position:relative;z-index:2;animation:fadeUp 1s 0.4s ease both;
+}
+.hero-h1 em{font-style:normal;color:var(--pink);}
+.hero-rule{
+  display:flex;align-items:center;gap:10px;margin:26px auto;
+  position:relative;z-index:2;animation:fadeUp 1s 0.6s ease both;
+}
+.hero-rule span{font-size:0.9rem;color:var(--gold);}
+.hero-rule::before,.hero-rule::after{
+  content:'';flex:1;max-width:60px;height:1px;
+  background:linear-gradient(to right,transparent,rgba(196,154,60,0.4));
+}
+.hero-rule::after{transform:scaleX(-1);}
+.hero-sub{
+  font-size:clamp(0.95rem,2.5vw,1.08rem);color:var(--muted);
+  line-height:2;max-width:min(420px,88vw);
+  position:relative;z-index:2;animation:fadeUp 1s 0.8s ease both;font-weight:300;
+}
+
+/* ══════════ PHOTO SECTION ══════════ */
+.photo-section{
+  padding:70px 24px 80px;
+  text-align:center;background:var(--ivory);
+}
+.sec-label{
+  display:block;font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(0.68rem,2vw,0.8rem);letter-spacing:4px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:48px;
+}
+
+/* ── 2×2 POLAROID GRID — works on ALL screens ── */
+.gallery{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:clamp(32px,5vw,60px) clamp(24px,4vw,48px);
+  max-width:600px;
+  margin:0 auto 24px;
+  padding:24px clamp(12px,4vw,32px) 40px;
+}
+
+/* ── POLAROID CARD ── */
+.gcard{
+  background:#fff;
+  padding:clamp(8px,2vw,12px) clamp(8px,2vw,12px) clamp(36px,6vw,48px);
+  position:relative;
+  cursor:pointer;
+  box-shadow:0 6px 22px rgba(44,24,16,0.13),0 2px 6px rgba(44,24,16,0.06);
+  transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1),box-shadow 0.4s ease;
+  will-change:transform;
+}
+/* Alternating tilts */
+.gcard:nth-child(1){transform:rotate(-3.5deg);}
+.gcard:nth-child(2){transform:rotate(3deg);}
+.gcard:nth-child(3){transform:rotate(4deg);}
+.gcard:nth-child(4){transform:rotate(-3deg);}
+
+/* Tape strip */
+.gcard::before{
+  content:'';position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  width:44px;height:18px;
+  background:rgba(240,217,140,0.58);
+  border-radius:2px;box-shadow:0 1px 3px rgba(44,24,16,0.08);
+  transition:background 0.35s,width 0.3s;
+}
+/* Hover */
+.gcard:hover{
+  transform:rotate(0deg) scale(1.07) translateY(-14px) !important;
+  box-shadow:0 32px 60px rgba(212,96,122,0.24),0 8px 24px rgba(44,24,16,0.1);
+  z-index:20;
+}
+.gcard:hover::before{background:rgba(212,96,122,0.4);width:54px;}
+/* Tap */
+.gcard.tapped{
+  transform:rotate(0deg) scale(1.05) translateY(-8px) !important;
+  box-shadow:0 24px 48px rgba(212,96,122,0.2),0 6px 18px rgba(44,24,16,0.1);
+  z-index:20;
+}
+.gcard.tapped::before{background:rgba(212,96,122,0.38);width:52px;}
+
+/* Photo area — square */
+.gcard .photo-wrap{
+  width:100%;aspect-ratio:1/1;overflow:hidden;
+  background:linear-gradient(145deg,#f7d6dc,#f0c8b8);position:relative;
+}
+.gcard .photo-wrap img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform 0.5s ease,filter 0.5s ease;
+}
+.gcard:hover .photo-wrap img,
+.gcard.tapped .photo-wrap img{
+  transform:scale(1.09);filter:brightness(1.05) saturate(1.12);
+}
+
+/* Fallback */
+.gcard .fallback{
+  display:none;width:100%;height:100%;
+  position:absolute;inset:0;
+  flex-direction:column;align-items:center;justify-content:center;gap:8px;
+}
+.gcard .fallback .fb-icon{font-size:clamp(2rem,6vw,3.2rem);}
+.gcard .fallback .fb-name{
+  font-family:'Noto Serif Telugu',serif;
+  font-size:clamp(0.75rem,2vw,0.9rem);color:var(--muted);
+}
+
+/* Pink glow overlay */
+.gcard .glow-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(212,96,122,0.1),transparent 60%);
+  opacity:0;transition:opacity 0.4s ease;pointer-events:none;
+}
+.gcard:hover .glow-overlay,
+.gcard.tapped .glow-overlay{opacity:1;}
+
+/* Caption */
+.gname{
+  position:absolute;bottom:clamp(6px,1.5vw,10px);left:0;right:0;
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(0.75rem,2vw,0.95rem);
+  color:var(--muted);text-align:center;
+  transition:color 0.35s ease,letter-spacing 0.35s ease;
+}
+.gcard:hover .gname,
+.gcard.tapped .gname{color:var(--pink);letter-spacing:1.5px;}
+
+/* Ripple */
+.ripple{
+  position:absolute;border-radius:50%;
+  background:rgba(212,96,122,0.2);
+  transform:scale(0);
+  animation:rippleOut 0.6s ease-out forwards;
+  pointer-events:none;z-index:30;
+}
+
+.gallery-heart{
+  font-size:clamp(1.6rem,4vw,2rem);
+  display:block;text-align:center;
+  margin-top:8px;
+  animation:hbeat 1.4s ease-in-out infinite;
+}
+
+/* ══════════ BLESSINGS ══════════ */
+.bless-section{padding:70px 24px;background:var(--bg);}
+.bless-title{
+  text-align:center;font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.4rem,4vw,2.2rem);font-weight:300;font-style:italic;
+  color:var(--ink);margin-bottom:36px;
+}
+.bless-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:16px;max-width:780px;margin:0 auto;
+}
+@media(max-width:480px){.bless-grid{grid-template-columns:1fr;}}
+.bcard{
+  padding:clamp(20px,3vw,30px) clamp(16px,2.5vw,24px);
+  border:1px solid rgba(212,96,122,0.13);border-radius:14px;
+  background:#fff;position:relative;overflow:hidden;
+  transition:transform 0.25s ease,box-shadow 0.25s ease;
+}
+.bcard::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(to right,var(--blush),var(--pink),var(--gold));
+  transform:scaleX(0);transform-origin:left;transition:transform 0.4s ease;
+}
+.bcard:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(212,96,122,0.12);}
+.bcard:hover::after{transform:scaleX(1);}
+.bcard:active{transform:translateY(-2px);}
+.bcard-num{
+  font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,3vw,2rem);
+  font-weight:300;color:rgba(212,96,122,0.2);line-height:1;margin-bottom:10px;
+}
+.bcard-text{font-size:clamp(0.82rem,1.8vw,0.95rem);line-height:1.9;color:rgba(44,24,16,0.65);font-weight:300;}
+
+/* ══════════ LETTER ══════════ */
+.letter-section{padding:70px 24px;background:var(--ivory);display:flex;flex-direction:column;align-items:center;}
+.letter{
+  max-width:600px;width:100%;background:#fff;border-radius:3px;
+  padding:clamp(28px,5vw,56px) clamp(22px,4vw,48px);
+  box-shadow:0 2px 4px rgba(44,24,16,0.04),0 14px 44px rgba(44,24,16,0.07);
+  position:relative;
+}
+.letter::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(to right,var(--blush),var(--pink),var(--gold),var(--pink),var(--blush));
+}
+.letter-open{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(1.05rem,3vw,1.3rem);color:var(--pink);margin-bottom:20px;}
+.letter-body{font-size:clamp(0.9rem,2vw,1rem);line-height:2.2;color:rgba(44,24,16,0.72);margin-bottom:26px;font-weight:300;}
+.letter-body strong{color:var(--ink);font-weight:600;}
+.letter-sign{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(0.88rem,2vw,1rem);color:var(--gold);border-top:1px solid rgba(44,24,16,0.07);padding-top:18px;}
+
+/* ══════════ CLOSING ══════════ */
+.closing{
+  min-height:100svh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:80px 24px 60px;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,var(--bg) 0%,#fff5f0 40%,var(--blush) 100%);
+}
+.closing-ring{position:absolute;border-radius:50%;top:50%;left:50%;animation:slowSpin 80s linear infinite;}
+.closing-ring:nth-child(1){width:min(640px,180vw);height:min(640px,180vw);border:1px solid rgba(212,96,122,0.05);transform:translate(-50%,-50%);}
+.closing-ring:nth-child(2){width:min(440px,120vw);height:min(440px,120vw);border:1px solid rgba(196,154,60,0.07);animation-direction:reverse;transform:translate(-50%,-50%);}
+.closing-ring:nth-child(3){width:min(250px,75vw);height:min(250px,75vw);border:1px solid rgba(212,96,122,0.09);animation-duration:50s;transform:translate(-50%,-50%);}
+
+.closing-ornament{font-size:clamp(2rem,5vw,2.6rem);margin-bottom:22px;position:relative;z-index:2;animation:hbeat 1.4s ease-in-out infinite;}
+.closing-quote{
+  font-family:'Cormorant Garamond',serif;font-style:italic;
+  font-size:clamp(1.2rem,3.5vw,2rem);font-weight:300;
+  color:var(--ink);max-width:min(540px,88vw);line-height:1.75;
+  position:relative;z-index:2;margin-bottom:14px;
+}
+.closing-quote em{color:var(--pink);font-style:normal;}
+.closing-attr{font-family:'Cormorant Garamond',serif;font-size:clamp(0.7rem,2vw,0.82rem);letter-spacing:3px;color:var(--gold);margin-bottom:44px;position:relative;z-index:2;}
+.closing-divider{display:flex;align-items:center;gap:12px;margin-bottom:36px;position:relative;z-index:2;}
+.closing-divider::before,.closing-divider::after{content:'';width:50px;height:1px;background:linear-gradient(to right,transparent,rgba(196,154,60,0.4));}
+.closing-divider::after{transform:scaleX(-1);}
+.closing-divider span{color:var(--gold);}
+.blessing-box{
+  background:#fff;border-radius:16px;
+  padding:clamp(26px,4vw,48px) clamp(20px,4vw,44px);
+  max-width:min(540px,92vw);width:100%;
+  box-shadow:0 4px 8px rgba(44,24,16,0.04),0 20px 50px rgba(212,96,122,0.1);
+  position:relative;z-index:2;
+}
+.blessing-box::before{content:'✦';position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:#fff;color:var(--gold);padding:0 10px;font-size:1.1rem;}
+.blessing-telugu{font-size:clamp(0.95rem,2.5vw,1.12rem);color:var(--ink);line-height:2.3;margin-bottom:22px;}
+.blessing-telugu span{color:var(--pink);}
+.blessing-sign{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(0.88rem,2vw,1rem);color:var(--gold);border-top:1px solid rgba(44,24,16,0.07);padding-top:16px;}
+.closing-flowers{display:flex;gap:10px;justify-content:center;margin-top:40px;position:relative;z-index:2;flex-wrap:wrap;}
+.closing-flowers span{font-size:clamp(1.3rem,3.5vw,1.6rem);animation:floatBob ease-in-out infinite alternate;}
+</style>
+</head>
+<body>
+
+<canvas id="heartCanvas"></canvas>
+<canvas id="fireworkCanvas"></canvas>
+<!-- ✏️ Change src to your song file name -->
+<audio id="audioEl" src="song.mp3" loop preload="auto"></audio>
+<button id="musicBtn">♪</button>
+<div id="toast"></div>
+
+<!-- ══════ HERO ══════ -->
+<section class="hero">
+  <div class="hero-petals" id="petals"></div>
+  <div class="hero-ring"></div>
+  <div class="hero-ring"></div>
+  <div class="chip">వివాహ వార్షికోత్సవం ✦ Wedding Anniversary</div>
+  <p class="hero-eyebrow">With love, always</p>
+  <h1 class="hero-h1">అమ్మా నాన్నా<br><em>శుభాకాంక్షలు</em></h1>
+  <div class="hero-rule"><span>❧</span></div>
+  <p class="hero-sub">మీ ప్రేమ బంధం మాకు జీవిత పాఠం.<br>ఈ ప్రత్యేక రోజు మీకు అనంత శుభాలు కలుగాలి. 🌸</p>
+</section>
+
+<!-- ══════ PHOTOS ══════ -->
+<section class="photo-section">
+  <span class="sec-label reveal">Together Since Always</span>
+
+  <div class="gallery reveal">
+
+    <!-- ✏️ Change src to your file names -->
+    <div class="gcard">
+      <div class="photo-wrap">
+        <img src="amma.jpg" alt="అమ్మ"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="fallback"><span class="fb-icon">👰</span><span class="fb-name">అమ్మ</span></div>
+      </div>
+      <div class="glow-overlay"></div>
+      <div class="gname">అమ్మ</div>
+    </div>
+
+    <div class="gcard">
+      <div class="photo-wrap">
+        <img src="nanna.jpg" alt="నాన్న"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="fallback"><span class="fb-icon">🤵</span><span class="fb-name">నాన్న</span></div>
+      </div>
+      <div class="glow-overlay"></div>
+      <div class="gname">నాన్న</div>
+    </div>
+
+    <div class="gcard">
+      <div class="photo-wrap">
+        <img src="1.jpg" alt="కలిసి"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="fallback"><span class="fb-icon">💑</span><span class="fb-name">కలిసి</span></div>
+      </div>
+      <div class="glow-overlay"></div>
+      <div class="gname">కలిసి</div>
+    </div>
+
+    <div class="gcard">
+      <div class="photo-wrap">
+        <img src="2.jpg" alt="కుటుంబం"
+          onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div class="fallback"><span class="fb-icon">🏠</span><span class="fb-name">కుటుంబం</span></div>
+      </div>
+      <div class="glow-overlay"></div>
+      <div class="gname">కుటుంబం</div>
+    </div>
+
+  </div>
+
+  <span class="gallery-heart">❤️</span>
+</section>
+
+<!-- ══════ BLESSINGS ══════ -->
+<section class="bless-section">
+  <p class="sec-label reveal">మన ఆశీర్వాదాలు</p>
+  <h2 class="bless-title reveal">Words from the Heart</h2>
+  <div class="bless-grid reveal">
+    <div class="bcard"><div class="bcard-num">01</div><p class="bcard-text">మీ ప్రేమ ప్రతి రోజు పెరగాలి, ఒకరి ఆనందమే మరొకరి సంతృప్తి అయి శాశ్వతంగా ఉండాలి.</p></div>
+    <div class="bcard"><div class="bcard-num">02</div><p class="bcard-text">వేల సవాళ్ళు వచ్చినా మీ బంధం ఇనుమడించాలి. ఈ అనుబంధం వేల జన్మలకు చాలు.</p></div>
+    <div class="bcard"><div class="bcard-num">03</div><p class="bcard-text">మీ నవ్వు మా ఇంటి వెలుతురు. మీరు ఆనందంగా ఉంటే మాకు ప్రపంచమంతా బంగారమే.</p></div>
+    <div class="bcard"><div class="bcard-num">04</div><p class="bcard-text">సప్తపది అడుగుల్లో ఇచ్చిన మాటలు ఈనాటికీ నిజమయ్యాయి — అది మీ మహానుభావత.</p></div>
+  </div>
+</section>
+
+<!-- ══════ LETTER ══════ -->
+<section class="letter-section">
+  <div class="letter reveal">
+    <p class="letter-open">ప్రియమైన అమ్మా నాన్నా,</p>
+    <p class="letter-body">
+      మీరు <strong>ఒకరి చేయి మరొకరు పట్టుకుని</strong> నడిచిన ప్రతి అడుగూ నాకు స్ఫూర్తి ఇచ్చింది.
+      మీ ప్రేమ కేవలం మాటల్లో కాదు — <strong>నిశ్శబ్దంలో, త్యాగంలో, ఓర్పులో</strong> నేను చూశాను.<br><br>
+      మీరు నాకు జన్మనివ్వడమే కాదు, <strong>జీవించడం ఎలాగో నేర్పించారు</strong>. ఇది నాకు దొరికిన అతిపెద్ద వరం.<br><br>
+      ఈ వార్షికోత్సవం మీకు మరిన్ని సంవత్సరాల <strong>ఆనందం, ఆరోగ్యం, ప్రేమ</strong> తీసుకొస్తుందని మనస్ఫూర్తిగా కోరుకుంటున్నాను.
+    </p>
+    <p class="letter-sign">అనంత ప్రేమతో,<br>మీ ముద్దుల బిడ్డ 🌸</p>
+  </div>
+</section>
+
+<!-- ══════ CLOSING ══════ -->
+<section class="closing">
+  <div class="closing-ring"></div>
+  <div class="closing-ring"></div>
+  <div class="closing-ring"></div>
+  <div class="closing-ornament">🌸</div>
+  <p class="closing-quote reveal">"ప్రేమించడం నేర్పింది మీరు —<br><em>జీవించడం నేర్పింది మీ అనుబంధం.</em>"</p>
+  <p class="closing-attr reveal">— మీ ముద్దుల బిడ్డ</p>
+  <div class="closing-divider reveal"><span>✦</span></div>
+  <div class="blessing-box reveal">
+    <p class="blessing-telugu">
+      అమ్మా నాన్నా,<br>మీరు <span>ఒక్కటిగా ఉన్నారు</span> — అదే మా అదృష్టం.<br><br>
+      మీ ప్రేమ కథ ప్రతి రోజు కొత్తగా రాయబడుతోంది.<br>
+      ఈ అనుబంధం <span>వేల జన్మలుగా</span> కొనసాగాలని<br>
+      హృదయపూర్వకంగా కోరుకుంటున్నాను.<br><br>
+      <span>వివాహ వార్షికోత్సవ శుభాకాంక్షలు! 💕</span>
+    </p>
+    <p class="blessing-sign">అనంత ప్రేమతో 🌹</p>
+  </div>
+  <div class="closing-flowers reveal">
+    <span style="animation-delay:0s">🌸</span>
+    <span style="animation-delay:0.3s">🌺</span>
+    <span style="animation-delay:0.6s">💐</span>
+    <span style="animation-delay:0.9s">🌸</span>
+    <span style="animation-delay:0.6s">🌹</span>
+    <span style="animation-delay:0.3s">🌺</span>
+    <span style="animation-delay:0s">🌸</span>
+  </div>
+</section>
+
+<script>
+/* ── PETALS ── */
+const petalEl = document.getElementById('petals');
+['🌸','🌺','🌼','🌹'].forEach(p => {
+  for (let i = 0; i < 5; i++) {
+    const d = document.createElement('div');
+    d.className = 'petal'; d.textContent = p;
+    const dur = 8 + Math.random() * 10;
+    d.style.cssText = `left:${Math.random()*100}%;animation-duration:${dur}s;animation-delay:${Math.random()*dur}s;font-size:${0.8+Math.random()*0.55}rem;`;
+    petalEl.appendChild(d);
+  }
+});
+
+/* ── HEARTS ── */
+const hc = document.getElementById('heartCanvas'), hx = hc.getContext('2d');
+function rsH() { hc.width = innerWidth; hc.height = innerHeight; } rsH();
+window.addEventListener('resize', rsH);
+const hearts = [];
+setInterval(() => hearts.push({
+  x:Math.random()*innerWidth, y:innerHeight+20,
+  s:6+Math.random()*12, vx:(Math.random()-.5)*.8,
+  vy:-(0.8+Math.random()*1.2), a:.5+Math.random()*.3,
+  w:Math.random()*Math.PI*2, ws:.02+Math.random()*.025
+}), 2000);
+function drawHeart(c,x,y,s,a){
+  c.save();c.globalAlpha=a;c.fillStyle='#D4607A';c.beginPath();
+  c.moveTo(x,y+s*.3);c.bezierCurveTo(x,y,x-s,y,x-s,y+s*.4);
+  c.bezierCurveTo(x-s,y+s*.8,x,y+s*1.1,x,y+s*1.3);
+  c.bezierCurveTo(x,y+s*1.1,x+s,y+s*.8,x+s,y+s*.4);
+  c.bezierCurveTo(x+s,y,x,y,x,y+s*.3);c.fill();c.restore();
+}
+(function animH(){
+  hx.clearRect(0,0,hc.width,hc.height);
+  for(let i=hearts.length-1;i>=0;i--){
+    const h=hearts[i];h.w+=h.ws;h.x+=h.vx+Math.sin(h.w)*.3;h.y+=h.vy;h.a-=.003;
+    if(h.a<=0||h.y<-40){hearts.splice(i,1);continue;}
+    drawHeart(hx,h.x,h.y,h.s,h.a);
+  }
+  requestAnimationFrame(animH);
+})();
+
+/* ── FIREWORKS ── */
+const fc = document.getElementById('fireworkCanvas'), fx = fc.getContext('2d');
+function rsF() { fc.width = innerWidth; fc.height = innerHeight; } rsF();
+window.addEventListener('resize', rsF);
+const particles = [];
+const COLS = ['#D4607A','#C49A3C','#F7D6DC','#f0c8b8','#e8b86a','#fff'];
+function boom(x, y) {
+  for (let i = 0; i < 52; i++) {
+    const a = (Math.PI*2/52)*i + Math.random()*.3, sp = 1.2 + Math.random()*4;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,a:1,
+      col:COLS[Math.floor(Math.random()*COLS.length)],s:1.2+Math.random()*2.2,dec:.013+Math.random()*.012});
+  }
+}
+(function animP(){
+  fx.clearRect(0,0,fc.width,fc.height);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.a-=p.dec;
+    if(p.a<=0){particles.splice(i,1);continue;}
+    fx.save();fx.globalAlpha=p.a;fx.fillStyle=p.col;
+    fx.beginPath();fx.arc(p.x,p.y,p.s,0,Math.PI*2);fx.fill();fx.restore();
+  }
+  requestAnimationFrame(animP);
+})();
+[2000,4000,6500].forEach(t => setTimeout(() =>
+  boom(60+Math.random()*(innerWidth-120), 60+Math.random()*(innerHeight*.4)), t));
+setInterval(() => { if(Math.random()>.5) boom(60+Math.random()*(innerWidth-120),60+Math.random()*(innerHeight*.4)); }, 10000);
+document.addEventListener('click', e => boom(e.clientX, e.clientY));
+document.addEventListener('touchend', e => boom(e.changedTouches[0].clientX, e.changedTouches[0].clientY), {passive:true});
+
+/* ── CARD INTERACTIONS ── */
+document.querySelectorAll('.gcard').forEach(card => {
+  function spawnRipple(cx, cy) {
+    const rect = card.getBoundingClientRect();
+    const rip  = document.createElement('span');
+    rip.className = 'ripple';
+    const size = Math.max(rect.width, rect.height) * 0.9;
+    rip.style.cssText = `width:${size}px;height:${size}px;left:${cx-rect.left-size/2}px;top:${cy-rect.top-size/2}px;`;
+    card.appendChild(rip);
+    setTimeout(() => rip.remove(), 650);
+    boom(rect.left+rect.width/2, rect.top+rect.height/2);
+  }
+  let tx, ty;
+  card.addEventListener('touchstart', e => {
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+    card.classList.add('tapped');
+  }, {passive:true});
+  card.addEventListener('touchend', e => {
+    const dx = Math.abs(e.changedTouches[0].clientX - tx);
+    const dy = Math.abs(e.changedTouches[0].clientY - ty);
+    if (dx < 10 && dy < 10) spawnRipple(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    setTimeout(() => card.classList.remove('tapped'), 400);
+  }, {passive:true});
+  card.addEventListener('mousedown', e => spawnRipple(e.clientX, e.clientY));
+});
+
+/* ── MUSIC ── */
+const ae = document.getElementById('audioEl');
+const mb = document.getElementById('musicBtn');
+const toast = document.getElementById('toast');
+let playing = false, tTimer, started = false;
+function showToast(m) {
+  toast.textContent = m; toast.classList.add('show');
+  clearTimeout(tTimer); tTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+function startMusic() {
+  if (started) return; started = true; ae.volume = 0.5;
+  ae.play().then(() => { playing=true; mb.classList.add('playing'); showToast('♪ పాట play అవుతోంది'); }).catch(()=>{});
+}
+ae.addEventListener('canplaythrough', () => startMusic(), {once:true});
+document.addEventListener('touchend', () => { if(!started) startMusic(); }, {once:true,passive:true});
+document.addEventListener('click',    () => { if(!started) startMusic(); }, {once:true});
+mb.addEventListener('click', e => {
+  e.stopPropagation();
+  if (!started) { startMusic(); return; }
+  playing = !playing;
+  if (playing) { ae.play(); mb.classList.add('playing'); showToast('♪ Playing'); }
+  else { ae.pause(); mb.classList.remove('playing'); showToast('⏸ Paused'); }
+});
+ae.addEventListener('ended', () => { playing=false; mb.classList.remove('playing'); });
+
+/* ── SCROLL REVEAL ── */
+const obs = new IntersectionObserver(entries =>
+  entries.forEach(e => { if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);} }),
+  {threshold:0.08});
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
